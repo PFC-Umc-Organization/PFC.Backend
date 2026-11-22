@@ -185,6 +185,20 @@ func (f fakeProjects) ProjectsOfProgram(context.Context, actor.Actor, string) ([
 	return out, nil
 }
 
+// Nomes
+func (f fakeProjects) NamesOf(_ context.Context, projects []groups.Project) groups.Names {
+	out := groups.Names{Students: map[string]string{}, Advisors: map[string]string{}}
+	for _, p := range projects {
+		for _, rgm := range p.Members {
+			out.Students[rgm] = "Aluno " + rgm
+		}
+		if p.AdvisorID != "" {
+			out.Advisors[p.AdvisorID] = "Prof " + p.AdvisorID
+		}
+	}
+	return out
+}
+
 // ---------------------------------------------------------------------------
 // Auxiliares
 // ---------------------------------------------------------------------------

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/PFC-Umc-Organization/PFC.Backend/internal/groups"
 	"github.com/PFC-Umc-Organization/PFC.Backend/internal/platform/actor"
@@ -21,11 +22,15 @@ type Panel struct {
 	Activities  []Activity       `json:"atividades"`
 	Submissions []Submission     `json:"entregas"`
 	Penalties   []Penalties      `json:"penalidades"`
+	Names       groups.Names     `json:"nomes"`
 }
 
 // Montagem
 func emptyPanel() Panel {
-	return Panel{Projects: []groups.Project{}, Activities: []Activity{}, Submissions: []Submission{}, Penalties: []Penalties{}}
+	return Panel{
+		Projects: []groups.Project{}, Activities: []Activity{}, Submissions: []Submission{}, Penalties: []Penalties{},
+		Names: groups.Names{Students: map[string]string{}, Advisors: map[string]string{}},
+	}
 }
 
 // Consulta
@@ -41,15 +46,21 @@ func (s *Service) Panel(ctx context.Context, viewer actor.Actor, programID strin
 
 	var activities []Activity
 	var activitiesErr error
-	done := make(chan struct{})
+	var names groups.Names
+	var wg sync.WaitGroup
+	wg.Add(2)
 	go func() {
-		defer close(done)
+		defer wg.Done()
 		activities, activitiesErr = s.activitiesOf(ctx, projects[0])
+	}()
+	go func() {
+		defer wg.Done()
+		names = s.projects.NamesOf(ctx, projects)
 	}()
 	sources, err := parallel.Map(ctx, projects, func(ctx context.Context, p groups.Project) (penaltySources, error) {
 		return s.projectPenalties(ctx, p.ID)
 	})
-	<-done
+	wg.Wait()
 	if err := errors.Join(activitiesErr, err); err != nil {
 		return Panel{}, apperr.Internal(msg, fmt.Errorf("panel of program %s: %w", programID, err))
 	}
@@ -57,6 +68,7 @@ func (s *Service) Panel(ctx context.Context, viewer actor.Actor, programID strin
 	out := emptyPanel()
 	out.Projects = projects
 	out.Activities = activities
+	out.Names = names
 	if out.Activities == nil {
 		out.Activities = []Activity{}
 	}

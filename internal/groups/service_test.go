@@ -575,6 +575,25 @@ func TestDetail(t *testing.T) {
 	}
 }
 
+// Nomes
+func TestNamesOf(t *testing.T) {
+	svc, _ := newWorld().service(t)
+	names := svc.NamesOf(context.Background(), []Project{
+		{ID: "p1", Members: []string{"111", "999"}, AdvisorID: "prof-sub"},
+		{ID: "p2", Members: []string{"222"}, AdvisorID: "prof-sub"},
+		{ID: "p3"},
+	})
+	if len(names.Students) != 2 || names.Students["111"] != "Aluno 111" || names.Students["222"] != "Aluno 222" {
+		t.Errorf("students = %v", names.Students)
+	}
+	if len(names.Advisors) != 1 || names.Advisors["prof-sub"] != "Prof prof-sub" {
+		t.Errorf("advisors = %v", names.Advisors)
+	}
+	if empty := svc.NamesOf(context.Background(), nil); empty.Students == nil || empty.Advisors == nil {
+		t.Errorf("empty = %+v", empty)
+	}
+}
+
 // Consulta
 func TestMyPFC(t *testing.T) {
 	w := newWorld()

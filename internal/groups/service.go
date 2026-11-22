@@ -208,6 +208,50 @@ func (s *Service) detail(ctx context.Context, p Project) Detail {
 	return d
 }
 
+// Nomes
+func (s *Service) NamesOf(ctx context.Context, projects []Project) Names {
+	out := Names{Students: map[string]string{}, Advisors: map[string]string{}}
+	var rgms, advisorIDs []string
+	for _, p := range projects {
+		rgms = append(rgms, p.Members...)
+		if p.AdvisorID != "" && !slices.Contains(advisorIDs, p.AdvisorID) {
+			advisorIDs = append(advisorIDs, p.AdvisorID)
+		}
+	}
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		if len(rgms) == 0 {
+			return
+		}
+		names, err := s.accounts.StudentNames(ctx, rgms)
+		if err != nil {
+			slog.WarnContext(ctx, "member names not loaded", "error", err)
+			return
+		}
+		out.Students = names
+	}()
+	go func() {
+		defer wg.Done()
+		names, err := parallel.Map(ctx, advisorIDs, func(ctx context.Context, id string) (string, error) {
+			name, _, err := s.accounts.AdvisorName(ctx, id)
+			return name, err
+		})
+		if err != nil {
+			slog.WarnContext(ctx, "advisor names not loaded", "error", err)
+			return
+		}
+		for i, id := range advisorIDs {
+			if names[i] != "" {
+				out.Advisors[id] = names[i]
+			}
+		}
+	}()
+	wg.Wait()
+	return out
+}
+
 // Equivalência
 func (s *Service) sameClass(ctx context.Context, a, b string) (bool, error) {
 	if a == "" || b == "" {

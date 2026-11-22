@@ -68,6 +68,7 @@ type Files interface {
 type Projects interface {
 	Project(ctx context.Context, id string) (groups.Project, bool, error)
 	ProjectsOfProgram(ctx context.Context, viewer actor.Actor, programID string) ([]groups.Project, error)
+	NamesOf(ctx context.Context, projects []groups.Project) groups.Names
 }
 
 // Dependência

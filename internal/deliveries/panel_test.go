@@ -29,6 +29,9 @@ func TestPanel(t *testing.T) {
 	if active["p1"] != 0 || active["p2"] != 1 {
 		t.Errorf("active penalties = %v", active)
 	}
+	if panel.Names.Students["111"] != "Aluno 111" || panel.Names.Students["222"] != "Aluno 222" || panel.Names.Advisors["prof-sub"] != "Prof prof-sub" {
+		t.Errorf("names = %+v", panel.Names)
+	}
 }
 
 // Vazio
@@ -37,6 +40,7 @@ func TestPanelEmpty(t *testing.T) {
 	svc.projects = fakeProjects{}
 	panel, err := svc.Panel(context.Background(), actor.Actor{Role: actor.RoleAdmin}, "prog")
 	if err != nil || panel.Projects == nil || panel.Activities == nil || panel.Submissions == nil || panel.Penalties == nil ||
+		panel.Names.Students == nil || panel.Names.Advisors == nil ||
 		len(panel.Projects)+len(panel.Activities)+len(panel.Submissions)+len(panel.Penalties) != 0 {
 		t.Fatalf("panel = %+v, err = %v", panel, err)
 	}

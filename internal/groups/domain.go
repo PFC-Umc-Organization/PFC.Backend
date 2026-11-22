@@ -156,6 +156,12 @@ type Detail struct {
 }
 
 // Resposta
+type Names struct {
+	Students map[string]string `json:"alunos"`
+	Advisors map[string]string `json:"orientadores"`
+}
+
+// Resposta
 type MyPFC struct {
 	Cohort    *Cohort `json:"turma"`
 	ProgramID string  `json:"programaId,omitempty"`
