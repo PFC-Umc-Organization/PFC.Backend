@@ -26,6 +26,7 @@ func Routes(r *httpapi.Router, svc *Service) {
 	r.Handle("DELETE", "/projetos/:projetoId", httpapi.Admin(msgAdminOnly, h.deleteProject, httpapi.Audit("projeto.removido")))
 	r.Handle("PUT", "/projetos/:projetoId/orientador", httpapi.Admin(msgAdminOnly, h.assignAdvisor, httpapi.Audit("projeto.orientador_associado")))
 	r.Handle("DELETE", "/projetos/:projetoId/orientador", httpapi.Admin(msgAdminOnly, h.removeAdvisor, httpapi.Audit("projeto.orientador_removido")))
+	r.Handle("PUT", "/projetos/:projetoId/status", httpapi.Admin(msgAdminOnly, h.setStatus, httpapi.Audit("projeto.status_alterado")))
 	r.Handle("PUT", "/projetos/:projetoId/integrantes", httpapi.Admin(msgAdminOnly, h.addMember, httpapi.Audit("projeto.integrante_adicionado")))
 	r.Handle("DELETE", "/projetos/:projetoId/integrantes", httpapi.Admin(msgAdminOnly, h.removeMember, httpapi.Audit("projeto.integrante_removido")))
 
@@ -109,6 +110,15 @@ func (h handlers) assignAdvisor(ctx context.Context, r *httpapi.Request) (httpap
 // Desvinculação
 func (h handlers) removeAdvisor(ctx context.Context, r *httpapi.Request) (httpapi.Response, error) {
 	return httpapi.Message("Orientador removido.", h.svc.RemoveAdvisor(ctx, r.Param("projetoId")))
+}
+
+// Status
+func (h handlers) setStatus(ctx context.Context, r *httpapi.Request) (httpapi.Response, error) {
+	var in StatusInput
+	if err := r.Decode(&in); err != nil {
+		return httpapi.Response{}, err
+	}
+	return httpapi.Message("Status atualizado.", h.svc.SetStatus(ctx, r.Param("projetoId"), in))
 }
 
 // ---------------------------------------------------------------------------

@@ -53,6 +53,8 @@ type projectItem struct {
 	ProgramID   string   `dynamodbav:"programaId"`
 	Members     []string `dynamodbav:"integrantes"`
 	AdvisorID   string   `dynamodbav:"orientadorId"`
+	Status      Status   `dynamodbav:"situacao"`
+	StatusNote  string   `dynamodbav:"ressalva"`
 }
 
 // Mapeamento
@@ -67,6 +69,8 @@ func (it projectItem) project() Project {
 		ProgramID:   it.ProgramID,
 		Members:     it.Members,
 		AdvisorID:   it.AdvisorID,
+		Status:      it.Status,
+		StatusNote:  it.StatusNote,
 	}
 }
 
@@ -248,6 +252,21 @@ func (s *DynamoStore) SetAdvisor(ctx context.Context, id, advisorID string) erro
 // Desvinculação
 func (s *DynamoStore) ClearAdvisor(ctx context.Context, id string) error {
 	return s.update(ctx, id, "REMOVE orientadorId", nil)
+}
+
+// ---------------------------------------------------------------------------
+// Status
+// ---------------------------------------------------------------------------
+
+// Gravação
+func (s *DynamoStore) SetStatus(ctx context.Context, id string, status Status, note string) error {
+	switch {
+	case status == "":
+		return s.update(ctx, id, "REMOVE situacao, ressalva", nil)
+	case note == "":
+		return s.update(ctx, id, "SET situacao = :s REMOVE ressalva", dynamo.Item{":s": dynamo.S(string(status))})
+	}
+	return s.update(ctx, id, "SET situacao = :s, ressalva = :r", dynamo.Item{":s": dynamo.S(string(status)), ":r": dynamo.S(note)})
 }
 
 // ---------------------------------------------------------------------------

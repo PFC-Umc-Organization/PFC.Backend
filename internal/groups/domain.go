@@ -28,6 +28,8 @@ type Project struct {
 	ProgramID   string   `json:"programaId"`
 	Members     []string `json:"integrantes"`
 	AdvisorID   string   `json:"orientadorId,omitempty"`
+	Status      Status   `json:"status,omitempty"`
+	StatusNote  string   `json:"ressalva,omitempty"`
 }
 
 // Entrada
@@ -79,6 +81,54 @@ type MemberInput struct {
 // Entrada
 type AdvisorInput struct {
 	AdvisorID string `json:"orientadorId"`
+}
+
+// ---------------------------------------------------------------------------
+// Status
+// ---------------------------------------------------------------------------
+
+// Status
+type Status string
+
+const (
+	StatusFailed            Status = "REPROVADO"
+	StatusWIP               Status = "WIP"
+	StatusAttention         Status = "ATENCAO"
+	StatusQualified         Status = "QUALIFICADO"
+	StatusApproved          Status = "APROVADO"
+	StatusApprovedWithNotes Status = "APROVADO_COM_RESSALVAS"
+
+	maxStatusNoteLen = 1000
+)
+
+var statuses = []Status{StatusFailed, StatusWIP, StatusAttention, StatusQualified, StatusApproved, StatusApprovedWithNotes}
+
+// Entrada
+type StatusInput struct {
+	Status Status `json:"status"`
+	Note   string `json:"ressalva"`
+}
+
+// Normalização
+func (in StatusInput) normalized() StatusInput {
+	in.Note = strings.TrimSpace(in.Note)
+	if in.Status != StatusApprovedWithNotes {
+		in.Note = ""
+	}
+	return in
+}
+
+// Validação
+func (in StatusInput) validate() string {
+	switch {
+	case in.Status != "" && !slices.Contains(statuses, in.Status):
+		return msgStatusInvalid
+	case in.Status == StatusApprovedWithNotes && in.Note == "":
+		return msgStatusNoteRequired
+	case utf8.RuneCountInString(in.Note) > maxStatusNoteLen:
+		return msgStatusNoteTooLong
+	}
+	return ""
 }
 
 // ---------------------------------------------------------------------------
@@ -199,6 +249,9 @@ const (
 	msgMembersOnlyCancel    = "Apenas integrantes do projeto podem cancelar convites."
 	msgNameRequired         = "Informe o nome do projeto."
 	msgNameInvalid          = "O nome do projeto precisa ter ao menos 3 caracteres, com letras ou números."
+	msgStatusInvalid        = "Status inválido."
+	msgStatusNoteRequired   = "Descreva a ressalva da aprovação."
+	msgStatusNoteTooLong    = "A ressalva excede o tamanho máximo permitido."
 	msgNameTooLong          = "O nome excede o tamanho máximo permitido."
 	msgDescriptionTooLong   = "A descrição excede o tamanho máximo permitido."
 	msgGroupTooLarge        = "O grupo excede o limite de integrantes."

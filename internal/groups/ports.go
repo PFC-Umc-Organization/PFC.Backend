@@ -31,6 +31,7 @@ type Store interface {
 	UpdateDetails(ctx context.Context, id, name, description string) error
 	SetAdvisor(ctx context.Context, id, advisorID string) error
 	ClearAdvisor(ctx context.Context, id string) error
+	SetStatus(ctx context.Context, id string, status Status, note string) error
 	AddMember(ctx context.Context, id, rgm string, current []string) error
 	RemoveMember(ctx context.Context, id, rgm string) error
 	DeleteProject(ctx context.Context, id string) error

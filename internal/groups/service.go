@@ -410,6 +410,23 @@ func (s *Service) RemoveAdvisor(ctx context.Context, id string) error {
 }
 
 // ---------------------------------------------------------------------------
+// Status
+// ---------------------------------------------------------------------------
+
+// Definição
+func (s *Service) SetStatus(ctx context.Context, id string, in StatusInput) error {
+	in = in.normalized()
+	if msg := in.validate(); msg != "" {
+		return apperr.Invalid(msg)
+	}
+	if err := s.store.SetStatus(ctx, id, in.Status, in.Note); err != nil {
+		return writeError(err)
+	}
+	success(ctx, "projeto.status_alterado", projectResource(id), map[string]any{"status": in.Status})
+	return nil
+}
+
+// ---------------------------------------------------------------------------
 // Membros
 // ---------------------------------------------------------------------------
 

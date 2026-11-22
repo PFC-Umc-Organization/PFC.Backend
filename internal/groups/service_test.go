@@ -136,6 +136,17 @@ func (w *world) DeleteInvitation(_ context.Context, projectID, rgm string) error
 	return nil
 }
 
+// Status
+func (w *world) SetStatus(_ context.Context, id string, status Status, note string) error {
+	p, ok := w.projects[id]
+	if !ok {
+		return errNotFound
+	}
+	p.Status, p.StatusNote = status, note
+	w.projects[id] = p
+	return nil
+}
+
 // Verificação
 func (w *world) ProgramExists(context.Context, string) (bool, error) { return true, nil }
 
@@ -571,6 +582,46 @@ func TestDetail(t *testing.T) {
 		t.Errorf("outsider: %v", err)
 	}
 	if _, err := svc.Detail(ctx, advisor, "missing"); kindOf(err) != apperr.KindNotFound {
+		t.Errorf("missing project: %v", err)
+	}
+}
+
+// Status
+func TestSetStatus(t *testing.T) {
+	w := newWorld()
+	svc, buf := w.service(t)
+	ctx := context.Background()
+
+	if err := svc.SetStatus(ctx, "p1", StatusInput{Status: StatusAttention, Note: "ignorada"}); err != nil {
+		t.Fatal(err)
+	}
+	if p := w.projects["p1"]; p.Status != StatusAttention || p.StatusNote != "" {
+		t.Errorf("attention = %+v", p)
+	}
+	if !strings.Contains(buf.String(), "projeto.status_alterado") {
+		t.Errorf("audit = %s", buf.String())
+	}
+	if err := svc.SetStatus(ctx, "p1", StatusInput{Status: StatusApprovedWithNotes, Note: "  Corrigir a ABNT  "}); err != nil {
+		t.Fatal(err)
+	}
+	if p := w.projects["p1"]; p.Status != StatusApprovedWithNotes || p.StatusNote != "Corrigir a ABNT" {
+		t.Errorf("with notes = %+v", p)
+	}
+	if err := svc.SetStatus(ctx, "p1", StatusInput{}); err != nil || w.projects["p1"].Status != "" || w.projects["p1"].StatusNote != "" {
+		t.Errorf("automatic = %+v, err = %v", w.projects["p1"], err)
+	}
+
+	refused := []StatusInput{
+		{Status: "CONCLUIDO"},
+		{Status: StatusApprovedWithNotes, Note: "   "},
+		{Status: StatusApprovedWithNotes, Note: strings.Repeat("a", maxStatusNoteLen+1)},
+	}
+	for _, in := range refused {
+		if err := svc.SetStatus(ctx, "p1", in); kindOf(err) != apperr.KindInvalid {
+			t.Errorf("%+v: %v", in, err)
+		}
+	}
+	if err := svc.SetStatus(ctx, "missing", StatusInput{Status: StatusWIP}); kindOf(err) != apperr.KindNotFound {
 		t.Errorf("missing project: %v", err)
 	}
 }
